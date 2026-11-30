@@ -4,6 +4,10 @@ import argparse
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
+from typing import Callable, Optional
+
+from candidates import shortlist_candidates
+from resolver import resolve_matches
 
 
 @dataclass
@@ -23,7 +27,11 @@ def find_unchanged_lines(old_lines: list[str], new_lines: list[str]) -> DiffResu
     """Find in-order matches after normalization and keep unmatched line numbers."""
     old_normalized = [normalize_line(line) for line in old_lines]
     new_normalized = [normalize_line(line) for line in new_lines]
-    matcher = SequenceMatcher(None, old_normalized, new_normalized, autojunk=False)
+    return _diff_normalized_lines(old_normalized, new_normalized)
+
+
+def _diff_normalized_lines(old_lines: list[str], new_lines: list[str]) -> DiffResult:
+    matcher = SequenceMatcher(None, old_lines, new_lines, autojunk=False)
 
     result = DiffResult(matches=[], unmatched_old=[], unmatched_new=[])
     for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
@@ -38,9 +46,37 @@ def find_unchanged_lines(old_lines: list[str], new_lines: list[str]) -> DiffResu
     return result
 
 
-def match_lines(old_lines: list[str], new_lines: list[str]) -> list[tuple[int, int]]:
-    """Return 1-based (old, new) line mappings for the two files."""
-    return find_unchanged_lines(old_lines, new_lines).matches
+def match_lines(
+    old_lines: list[str],
+    new_lines: list[str],
+    *,
+    score_pair: Optional[Callable[[list[str], list[str], int, int], float]] = None,
+) -> list[tuple[int, int]]:
+    """Return 1-based (old, new) line mappings for the two files.
+
+    The default returns unchanged matches. A scorer receives both full lists
+    of normalized lines and a candidate's old and new line numbers. It returns
+    a similarity score between zero and one.
+    """
+    old_normalized = [normalize_line(line) for line in old_lines]
+    new_normalized = [normalize_line(line) for line in new_lines]
+    diff = _diff_normalized_lines(old_normalized, new_normalized)
+    if score_pair is None:
+        return diff.matches
+
+    shortlists = shortlist_candidates(
+        old_normalized, new_normalized, diff.unmatched_old, diff.unmatched_new
+    )
+    scored_candidates = (
+        (
+            old_number,
+            new_number,
+            score_pair(old_normalized, new_normalized, old_number, new_number),
+        )
+        for old_number, new_numbers in shortlists.items()
+        for new_number in new_numbers
+    )
+    return sorted(diff.matches + resolve_matches(scored_candidates))
 
 
 def main() -> None:
