@@ -10,24 +10,36 @@ Use Python 3.9 or newer. The starter uses only the standard library. From the re
 python3 lhdiff.py old.txt new.txt
 ```
 
-The command prints one mapping per line. For example, `4-5` maps line 4 in the old file to line 5 in the new file.
+The starter CLI prints unchanged matches as `old-new` pairs. For example, `4-5` maps line 4 in the old file to line 5 in the new file.
 
-In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs.
+In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs. Pass a `score_pair` callback to score shortlisted candidates and resolve competing matches.
 
 ## Progress
 
 - [x] Normalize case and whitespace, then use `difflib` to find unchanged lines in order and collect unmatched line numbers.
-- [ ] Shortlist candidates with SimHash and score them by content and context.
+- [x] Build the SimHash shortlist and integrate it with match resolution in `match_lines()` through the scoring callback.
+- [ ] Implement content and context similarity scoring and connect it to the CLI for edited and moved lines.
+- [ ] Display a mapping for every old line. Use 1-based line numbers and `-1` for unmatched lines.
 - [ ] Detect lines that split across multiple lines in the new file.
-- [ ] Evaluate on existing benchmarks and a new dataset covering at least 25 different files.
+- [ ] Collect the XML dataset and evaluate against both datasets.
+
+## Dataset and evaluation
+
+Store at least five old/new file pairs in `dataset/`. Include both versions of each file and XML labels for at least 50 manually verified mappings across all pairs. Aim for a mix of additions, deletions, edits, and moves.
+
+Report results for the instructor's dataset and the group dataset separately. Include the total number of expected mappings, correct and incorrect counts, accuracy, and an analysis of failures. Count a missing prediction as incorrect. A prediction of `-1` is correct when the expected mapping is also `-1`.
+
+## Submission
+
+Submit the GitHub repository link and an IEEE double-column report on Brightspace. Give the instructor and TAs access to the repository, which should include the source code, dataset, and run instructions. Submit one PowerPoint slide with all four members' names and photos.
 
 ## Team
 
-- **Marco Modestino** owns SimHash candidate search, match resolution, integration, existing benchmark setup, and the evaluation write-up.
-- **Matteo Muscat** owns content and context similarity scoring.
-- **Zihe Zhao** owns line split detection.
-- **Christopher Chalmers** owns the evaluation runner and its comparison of predicted and expected mappings.
+- **Marco Modestino** owns the SimHash shortlist, match resolution, CLI output, and integration of scoring and split detection. He tests the complete tool, assembles and checks the group dataset, prepares the instructor's dataset, runs the final evaluations, and makes the team intro slide.
+- **Matteo Muscat** implements and tests content and context similarity scoring and sends Zihe a short explanation for the report.
+- **Zihe Zhao** implements and tests line split detection and writes the IEEE report using the team's notes and evaluation results.
+- **Christopher Chalmers** builds the XML evaluator and sends Zihe separate results for both datasets and examples of mismatches.
 
-Everyone contributes labeled file pairs for the new dataset.
+Marco labels two old/new file pairs. Matteo, Zihe, and Christopher each label one. Aim for ten manually verified mappings per pair.
 
-The tentative deadline is December 15.
+The project is due December 20.
