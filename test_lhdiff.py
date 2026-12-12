@@ -1,4 +1,8 @@
+import subprocess
+import sys
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from lhdiff import match_lines
 
@@ -33,3 +37,19 @@ class MatchLinesTest(unittest.TestCase):
             match_lines(old, new, score_pair=score_pair),
             [(1, 1), (2, 4), (3, 3), (4, 5)],
         )
+
+
+class CommandLineTest(unittest.TestCase):
+    def test_prints_deleted_line_as_negative_one(self):
+        with TemporaryDirectory() as directory:
+            old = Path(directory) / "old.txt"
+            new = Path(directory) / "new.txt"
+            old.write_text("first\ndeleted\nlast\n", encoding="utf-8")
+            new.write_text("first\nlast\n", encoding="utf-8")
+
+            output = subprocess.check_output(
+                [sys.executable, str(Path(__file__).with_name("lhdiff.py")), str(old), str(new)],
+                text=True,
+            )
+
+        self.assertEqual(output, "1-1\n2--1\n3-2\n")

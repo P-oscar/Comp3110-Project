@@ -81,7 +81,7 @@ def match_lines(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Print old-new line pairs after normalizing case and whitespace."
+        description="Print old-new line pairs, using -1 for unmatched old lines."
     )
     parser.add_argument("old_file", type=Path, help="path to the older version")
     parser.add_argument("new_file", type=Path, help="path to the newer version")
@@ -95,8 +95,13 @@ def main() -> None:
     except (OSError, UnicodeError) as error:
         parser.error(str(error))
 
+    matches_by_old_line: dict[int, list[int]] = {}
     for old_number, new_number in match_lines(old_lines, new_lines):
-        print(f"{old_number}-{new_number}")
+        matches_by_old_line.setdefault(old_number, []).append(new_number)
+
+    for old_number in range(1, len(old_lines) + 1):
+        for new_number in matches_by_old_line.get(old_number, [-1]):
+            print(f"{old_number}-{new_number}")
 
 
 if __name__ == "__main__":
