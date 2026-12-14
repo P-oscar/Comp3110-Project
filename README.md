@@ -40,6 +40,6 @@ Submit the GitHub repository link and an IEEE double-column report on Brightspac
 - **Zihe Zhao** implements and tests line split detection and writes the IEEE report using the team's notes and evaluation results.
 - **Christopher Chalmers** builds and tests the XML evaluator. He uses Marco's runs to prepare separate results tables for both datasets and picks examples of mismatches for Zihe's report.
 
-Marco labels two old/new file pairs. Matteo, Zihe, and Christopher each label one. Aim for ten manually verified mappings per pair.
+Marco handles all five old/new file pairs in the group dataset and verifies ten mappings by hand for each pair, for a total of 50 mappings.
 
 The project is due December 20.
