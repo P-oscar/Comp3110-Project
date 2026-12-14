@@ -37,7 +37,7 @@
      </mapping>
      <mapping>
         <old>10</old>
-        <new>-1</new>
+        <new>12</new>
      </mapping>
      <mapping>
         <old>11</old>
@@ -45,22 +45,14 @@
      </mapping>
      <mapping>
         <old>12</old>
-        <new>10</new>
-     </mapping>
-     <mapping>
-        <old>13</old>
-        <new>12</new>
-     </mapping>
-     <mapping>
-        <old>14</old>
         <new>13</new>
      </mapping>
      <mapping>
-        <old>15</old>
-        <new>-1</new>
+        <old>13</old>
+        <new>14</new>
      </mapping>
      <mapping>
-        <old>16</old>
-        <new>14</new>
+        <old>14</old>
+        <new>16</new>
      </mapping>
   </linemappings>
