@@ -6,7 +6,7 @@ from functools import partial
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from lhdiff import main, match_lines
 
@@ -44,18 +44,31 @@ class MatchLinesTest(unittest.TestCase):
 
 
 class CommandLineTest(unittest.TestCase):
-    def run_with_matcher(self, old_text, new_text, matcher):
+    def run_with_matcher(self, old_text, new_text, matcher, *options):
         with TemporaryDirectory() as directory:
             old = Path(directory) / "old.txt"
             new = Path(directory) / "new.txt"
             old.write_text(old_text, encoding="utf-8")
             new.write_text(new_text, encoding="utf-8")
             output = StringIO()
-            argv = ["lhdiff.py", str(old), str(new)]
+            argv = ["lhdiff.py", *options, str(old), str(new)]
             with patch.object(sys, "argv", argv), patch("lhdiff.match_lines", matcher):
                 with redirect_stdout(output):
                     main()
             return output.getvalue()
+
+    def test_baseline_bypasses_the_matcher_and_keeps_only_unchanged_lines(self):
+        old = "  Shared   Header\nold value\nend\n"
+        new = "shared header\ninserted\nnew value\nEND\n"
+        matcher = Mock(return_value=[(1, 1), (2, 3), (3, 4)])
+
+        self.assertEqual(
+            self.run_with_matcher(old, new, matcher, "--baseline"),
+            "1-1\n2--1\n3-4\n",
+        )
+        matcher.assert_not_called()
+        self.assertEqual(self.run_with_matcher(old, new, matcher), "1-1\n2-3\n3-4\n")
+        matcher.assert_called_once()
 
     def test_scored_move_and_edit_keep_unchanged_lines_and_resolve_competition(self):
         # Both the edit and the removed line compete for new line 4.
