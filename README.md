@@ -51,7 +51,11 @@ python3 export_evaluation_inputs.py group dataset ../group-evaluation
 python3 export_evaluation_inputs.py instructor ../eclipseTest ../instructor-evaluation
 ```
 
-Each case has an `expected.xml` answer key and a `predicted.xml` file from the current matcher CLI. The `cases.csv` manifest lists the two source files and the instructor's `checked` flag. Every split destination has its own XML mapping with the same old line number.
+Each case has an `expected.xml` answer key and a `predicted.xml` file. The matcher runs on both complete files. The exporter then keeps predictions only for old lines listed in the answer key. For example, Pair C has 19 old lines and 10 labeled lines.
+
+The exporter keeps every predicted destination for a labeled line, including incorrect guesses and `-1`. Each destination gets its own XML mapping with the same old line number. The `cases.csv` manifest lists the source files and the instructor's `checked` flag. Unchecked cases are included so you can review them separately.
+
+Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests use controlled scores and sample multi-line matches to check the CLI independently of the scorer and split detector.
 
 ## Submission
 

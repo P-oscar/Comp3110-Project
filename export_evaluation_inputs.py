@@ -70,6 +70,14 @@ def _instructor_cases(dataset: Path) -> list[EvaluationInput]:
 
 
 def _predict(case: EvaluationInput) -> bytes:
+    # Only the old line determines whether a prediction can be evaluated.
+    # Keep every destination, including mistakes and unmatched lines.
+    try:
+        key = ElementTree.fromstring(case.expected_xml)
+        labeled = {int(mapping.findtext("old", "")) for mapping in key.findall("mapping")}
+    except (ElementTree.ParseError, ValueError) as error:
+        raise ValueError(f"Invalid answer key for {case.name}: {error}") from error
+
     matcher = Path(__file__).with_name("lhdiff.py")
     output = subprocess.check_output(
         [sys.executable, str(matcher), str(case.old_file), str(case.new_file)],
@@ -77,8 +85,9 @@ def _predict(case: EvaluationInput) -> bytes:
     )
     pairs = []
     for line in output.splitlines():
-        old_line, new_line = line.split("-", 1)
-        pairs.append((int(old_line), int(new_line)))
+        old_line, new_line = map(int, line.split("-", 1))
+        if old_line in labeled:
+            pairs.append((old_line, new_line))
     return _mapping_xml(pairs)
 
 
