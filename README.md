@@ -8,9 +8,12 @@ Use Python 3.9 or newer. The starter uses only the standard library. From the re
 
 ```sh
 python3 lhdiff.py old.txt new.txt
+python3 lhdiff.py --baseline old.txt new.txt
 ```
 
 The starter CLI prints an `old-new` pair for each old line. For example, `4-5` maps old line 4 to new line 5, and `6--1` means old line 6 has no match.
+
+Use `--baseline` to match only unchanged lines in order after normalizing case and whitespace. This skips candidate selection, scoring and split detection. Both commands currently give the same results while the scorer and split detector are being integrated.
 
 In Python, `lhdiff.match_lines(old_lines, new_lines)` takes two lists of lines and returns 1-based `(old_line, new_line)` pairs. Pass a `score_pair` callback to score shortlisted candidates and resolve competing matches.
 
@@ -49,6 +52,13 @@ Run the export with the group dataset folder or the extracted instructor dataset
 ```sh
 python3 export_evaluation_inputs.py group dataset ../group-evaluation
 python3 export_evaluation_inputs.py instructor ../eclipseTest ../instructor-evaluation
+```
+
+For a baseline comparison, export the same datasets to separate folders with `--baseline`.
+
+```sh
+python3 export_evaluation_inputs.py --baseline group dataset ../group-baseline
+python3 export_evaluation_inputs.py --baseline instructor ../eclipseTest ../instructor-baseline
 ```
 
 Each case has an `expected.xml` answer key and a `predicted.xml` file. The matcher runs on both complete files. The exporter then keeps predictions only for old lines listed in the answer key. For example, Pair C has 19 old lines and 10 labeled lines.

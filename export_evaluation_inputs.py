@@ -69,7 +69,7 @@ def _instructor_cases(dataset: Path) -> list[EvaluationInput]:
     return cases
 
 
-def _predict(case: EvaluationInput) -> bytes:
+def _predict(case: EvaluationInput, *, baseline: bool = False) -> bytes:
     # Only the old line determines whether a prediction can be evaluated.
     # Keep every destination, including mistakes and unmatched lines.
     try:
@@ -79,10 +79,10 @@ def _predict(case: EvaluationInput) -> bytes:
         raise ValueError(f"Invalid answer key for {case.name}: {error}") from error
 
     matcher = Path(__file__).with_name("lhdiff.py")
-    output = subprocess.check_output(
-        [sys.executable, str(matcher), str(case.old_file), str(case.new_file)],
-        encoding="utf-8",
-    )
+    command = [sys.executable, str(matcher), str(case.old_file), str(case.new_file)]
+    if baseline:
+        command.append("--baseline")
+    output = subprocess.check_output(command, encoding="utf-8")
     pairs = []
     for line in output.splitlines():
         old_line, new_line = map(int, line.split("-", 1))
@@ -91,7 +91,9 @@ def _predict(case: EvaluationInput) -> bytes:
     return _mapping_xml(pairs)
 
 
-def _write_bundle(cases: list[EvaluationInput], dataset: Path, output: Path) -> None:
+def _write_bundle(
+    cases: list[EvaluationInput], dataset: Path, output: Path, *, baseline: bool = False
+) -> None:
     if not cases:
         raise ValueError(f"No file pairs found in {dataset}")
     if output.exists() or output.is_symlink():
@@ -110,7 +112,7 @@ def _write_bundle(cases: list[EvaluationInput], dataset: Path, output: Path) -> 
                 expected = case_dir / "expected.xml"
                 predicted = case_dir / "predicted.xml"
                 expected.write_bytes(case.expected_xml)
-                predicted.write_bytes(_predict(case))
+                predicted.write_bytes(_predict(case, baseline=baseline))
                 checked = "" if case.checked is None else str(case.checked).lower()
                 rows.writerow((
                     case.name,
@@ -128,12 +130,16 @@ def main() -> None:
     parser.add_argument("dataset_type", choices=("group", "instructor"))
     parser.add_argument("dataset", type=Path, help="path to the input dataset folder")
     parser.add_argument("output", type=Path, help="path to a new output directory")
+    parser.add_argument(
+        "--baseline", action="store_true",
+        help="use the unchanged-line baseline for every comparison",
+    )
     args = parser.parse_args()
 
     load_cases = _group_cases if args.dataset_type == "group" else _instructor_cases
     try:
         cases = load_cases(args.dataset)
-        _write_bundle(cases, args.dataset, args.output)
+        _write_bundle(cases, args.dataset, args.output, baseline=args.baseline)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
     print(f"Saved XML for {len(cases)} comparisons in {args.output}")

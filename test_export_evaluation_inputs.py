@@ -2,12 +2,14 @@ import csv
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from export_evaluation_inputs import EvaluationInput, _predict
+from export_evaluation_inputs import EvaluationInput, _predict, main
 
 
 EXPORTER = Path(__file__).with_name("export_evaluation_inputs.py")
@@ -21,6 +23,19 @@ def read_pairs(path):
 
 
 class EvaluationInputsTest(unittest.TestCase):
+    def test_matcher_gets_the_baseline_flag_only_when_requested(self):
+        dataset = EXPORTER.parent / "dataset"
+        for options in ([], ["--baseline"]):
+            with self.subTest(options=options), TemporaryDirectory() as directory:
+                output = Path(directory) / "export"
+                argv = [str(EXPORTER), *options, "group", str(dataset), str(output)]
+                with patch.object(sys, "argv", argv), redirect_stdout(StringIO()):
+                    with patch("subprocess.check_output", return_value="1--1\n") as run:
+                        main()
+                self.assertEqual(run.call_count, 5)
+                for call in run.call_args_list:
+                    self.assertEqual("--baseline" in call.args[0], bool(options))
+
     def test_group_export_keeps_labeled_deletions_and_skips_unlabeled_lines(self):
         with TemporaryDirectory() as directory:
             dataset = Path(directory) / "dataset"
@@ -109,14 +124,13 @@ class EvaluationInputsTest(unittest.TestCase):
             output = Path(directory) / "export"
 
             subprocess.run(
-                [sys.executable, str(EXPORTER), "instructor", dataset, output],
+                [sys.executable, str(EXPORTER), "--baseline", "instructor", dataset, output],
                 check=True,
                 capture_output=True,
             )
 
             self.assertEqual(read_pairs(output / "Example_2/expected.xml"), [(2, 2), (2, 3)])
-            predictions = read_pairs(output / "Example_2/predicted.xml")
-            self.assertEqual({old for old, _ in predictions}, {2})
+            self.assertEqual(read_pairs(output / "Example_2/predicted.xml"), [(2, -1)])
             with (output / "cases.csv").open(encoding="utf-8", newline="") as manifest:
                 row, = csv.DictReader(manifest)
             self.assertEqual(row["checked"], "false")
