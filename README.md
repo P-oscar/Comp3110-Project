@@ -67,6 +67,25 @@ The exporter keeps every predicted destination for a labeled line, including inc
 
 Run `python3 -m unittest discover -v` to test the matcher and both export formats. The tests use controlled scores and sample multi-line matches to check the CLI independently of the scorer and split detector.
 
+### Run both datasets
+
+Run the following from the repository root with the extracted `eclipseTest` folder beside the repository. While the evaluator is on a separate branch, use a temporary copy of its Python file.
+
+```sh
+git fetch origin XML-Evaluator
+checker_dir=$(mktemp -d)
+git show origin/XML-Evaluator:XML_evaluator.py > "$checker_dir/XML_evaluator.py"
+python3 run_evaluation.py ../evaluation --evaluator "$checker_dir/XML_evaluator.py"
+```
+
+Choose a new output folder each time. If `XML_evaluator.py` is already beside the runner, omit `--evaluator`. Override the dataset paths with `--group` and `--instructor`. The runner tests both CLI modes by default. Use `--mode baseline` or `--mode default` for a single run.
+
+- `summary.csv` separates the group pairs, checked instructor cases and unchecked instructor cases. Totals weight each labeled old line equally.
+- `results.csv` lists each comparison. The `evaluator_` columns show the checker's numbers. The other counts check each old line once and require its entire set of destinations to match. A `review` status flags a disagreement. Check the case before reporting results.
+- `mismatches.csv` lists expected and predicted destinations for each incorrect old line. A missing prediction differs from an explicit deletion (`-1`).
+
+Each mode's folder also contains the XML inputs and manifests. An empty answer key stops the run. A scoring disagreement prints a warning and preserves both results for review.
+
 ## Submission
 
 Submit the GitHub repository link and an IEEE double-column report on Brightspace. Give the instructor and TAs access to the repository, which should include the source code, dataset, and run instructions. Submit one PowerPoint slide with all four members' names and photos.

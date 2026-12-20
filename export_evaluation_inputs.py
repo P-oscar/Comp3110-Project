@@ -125,6 +125,16 @@ def _write_bundle(
         bundle.rename(output)
 
 
+def export_dataset(
+    dataset_type: str, dataset: Path, output: Path, *, baseline: bool = False
+) -> int:
+    """Write one dataset's XML inputs and return the number of comparisons."""
+    loaders = {"group": _group_cases, "instructor": _instructor_cases}
+    cases = loaders[dataset_type](dataset)
+    _write_bundle(cases, dataset, output, baseline=baseline)
+    return len(cases)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export XML inputs for the evaluator.")
     parser.add_argument("dataset_type", choices=("group", "instructor"))
@@ -136,13 +146,11 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    load_cases = _group_cases if args.dataset_type == "group" else _instructor_cases
     try:
-        cases = load_cases(args.dataset)
-        _write_bundle(cases, args.dataset, args.output, baseline=args.baseline)
+        count = export_dataset(args.dataset_type, args.dataset, args.output, baseline=args.baseline)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
-    print(f"Saved XML for {len(cases)} comparisons in {args.output}")
+    print(f"Saved XML for {count} comparisons in {args.output}")
 
 
 if __name__ == "__main__":
